@@ -19,6 +19,7 @@ import {
 } from '@/hooks/useChartData';
 import MetricCard from '@/components/MetricCard';
 import ChartCard from '@/components/ChartCard';
+import DateRangeFilter from '@/components/DateRangeFilter';
 
 const chartConfig: Record<string, Partial<ChartConfiguration>> = {
   line: {
@@ -69,6 +70,8 @@ const chartConfig: Record<string, Partial<ChartConfiguration>> = {
 export default function Home() {
   const [data, setData] = useState<FinancialData[]>([]);
   const [loading, setLoading] = useState(true);
+  const [startIndex, setStartIndex] = useState(0);
+  const [endIndex, setEndIndex] = useState(0);
 
   const revenueChartRef = useRef<HTMLCanvasElement>(null);
   const netIncomeChartRef = useRef<HTMLCanvasElement>(null);
@@ -83,12 +86,21 @@ export default function Home() {
   useEffect(() => {
     loadFinancialData().then((financialData) => {
       setData(financialData);
+      setStartIndex(0);
+      setEndIndex(financialData.length - 1);
       setLoading(false);
     });
   }, []);
 
+  const handleFilterChange = (newStartIndex: number, newEndIndex: number) => {
+    setStartIndex(newStartIndex);
+    setEndIndex(newEndIndex);
+  };
+
   useEffect(() => {
     if (data.length === 0) return;
+
+    const filteredData = data.slice(startIndex, endIndex + 1);
 
     // Revenue & Expenses Chart
     if (revenueChartRef.current) {
@@ -97,7 +109,7 @@ export default function Home() {
       if (ctx) {
         chartsRef.current.revenue = new Chart(ctx, {
           ...chartConfig.line,
-          data: prepareRevenueExpensesData(data),
+          data: prepareRevenueExpensesData(filteredData),
         } as ChartConfiguration);
       }
     }
@@ -109,7 +121,7 @@ export default function Home() {
       if (ctx) {
         chartsRef.current.netIncome = new Chart(ctx, {
           ...chartConfig.line,
-          data: prepareNetIncomeData(data),
+          data: prepareNetIncomeData(filteredData),
         } as ChartConfiguration);
       }
     }
@@ -121,33 +133,33 @@ export default function Home() {
       if (ctx) {
         chartsRef.current.assets = new Chart(ctx, {
           ...chartConfig.line,
-          data: prepareAssetsLiabilitiesData(data),
+          data: prepareAssetsLiabilitiesData(filteredData),
         } as ChartConfiguration);
       }
     }
 
-    // Income Breakdown Chart
-    if (incomeBreakdownRef.current) {
+    // Income Breakdown Chart (use latest in filtered range)
+    if (incomeBreakdownRef.current && filteredData.length > 0) {
       if (chartsRef.current.incomeBreakdown)
         chartsRef.current.incomeBreakdown.destroy();
       const ctx = incomeBreakdownRef.current.getContext('2d');
       if (ctx) {
         chartsRef.current.incomeBreakdown = new Chart(ctx, {
           ...chartConfig.doughnut,
-          data: prepareIncomeBreakdownData(data),
+          data: prepareIncomeBreakdownData(filteredData),
         } as ChartConfiguration);
       }
     }
 
-    // Expense Breakdown Chart
-    if (expenseBreakdownRef.current) {
+    // Expense Breakdown Chart (use latest in filtered range)
+    if (expenseBreakdownRef.current && filteredData.length > 0) {
       if (chartsRef.current.expenseBreakdown)
         chartsRef.current.expenseBreakdown.destroy();
       const ctx = expenseBreakdownRef.current.getContext('2d');
       if (ctx) {
         chartsRef.current.expenseBreakdown = new Chart(ctx, {
           ...chartConfig.doughnut,
-          data: prepareExpenseBreakdownData(data),
+          data: prepareExpenseBreakdownData(filteredData),
         } as ChartConfiguration);
       }
     }
@@ -159,7 +171,7 @@ export default function Home() {
       if (ctx) {
         chartsRef.current.performance = new Chart(ctx, {
           ...chartConfig.line,
-          data: preparePerformanceMetricsData(data),
+          data: preparePerformanceMetricsData(filteredData),
           options: {
             ...chartConfig.line.options,
             scales: {
@@ -195,7 +207,7 @@ export default function Home() {
       if (ctx) {
         chartsRef.current.loansDeposits = new Chart(ctx, {
           ...chartConfig.line,
-          data: prepareLoansDepositsData(data),
+          data: prepareLoansDepositsData(filteredData),
         } as ChartConfiguration);
       }
     }
@@ -205,7 +217,7 @@ export default function Home() {
         if (chart) chart.destroy();
       });
     };
-  }, [data]);
+  }, [data, startIndex, endIndex]);
 
   if (loading) {
     return (
@@ -232,8 +244,9 @@ export default function Home() {
     );
   }
 
-  const latestData = data[data.length - 1];
-  const previousData = data[data.length - 2];
+  const filteredData = data.slice(startIndex, endIndex + 1);
+  const latestData = filteredData[filteredData.length - 1];
+  const previousData = filteredData.length > 1 ? filteredData[filteredData.length - 2] : latestData;
 
   const revenueTrend = calculateTrend(latestData.totalRevenue, previousData.totalRevenue);
   const incomeTrend = calculateTrend(latestData.netIncome, previousData.netIncome);
@@ -266,6 +279,9 @@ export default function Home() {
 
       {/* Main Content */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+        {/* Date Range Filter */}
+        <DateRangeFilter data={data} onFilterChange={handleFilterChange} />
+
         {/* Key Metrics Section */}
         <div className="mb-12">
           <h2 className="text-2xl font-bold text-gray-900 mb-6">
@@ -404,8 +420,8 @@ export default function Home() {
         {/* Footer Info */}
         <div className="mt-12 pt-8 border-t border-gray-200">
           <p className="text-sm text-gray-500 text-center">
-            Data period: {data[0].period} to {latestData.period} • Total quarters
-            analyzed: {data.length}
+            Data period: {filteredData[0].period} to {latestData.period} • Total
+            quarters analyzed: {filteredData.length}
           </p>
         </div>
       </div>
