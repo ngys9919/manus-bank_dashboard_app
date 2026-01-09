@@ -21,6 +21,7 @@ import MetricCard from '@/components/MetricCard';
 import ChartCard from '@/components/ChartCard';
 import DateRangeFilter from '@/components/DateRangeFilter';
 import ExportButton from '@/components/ExportButton';
+import DataTable from '@/components/DataTable';
 import { kpiTooltips } from '@/lib/kpiTooltips';
 
 const chartConfig: Record<string, Partial<ChartConfiguration>> = {
@@ -435,6 +436,11 @@ export default function Home() {
               <canvas ref={loansDepositsChartRef}></canvas>
             </div>
           </ChartCard>
+        </div>
+
+        {/* Data Table Section */}
+        <div className="mt-12 pt-8 border-t border-gray-200">
+          <DataTable data={filteredData} />
         </div>
 
         {/* Footer Info */}
