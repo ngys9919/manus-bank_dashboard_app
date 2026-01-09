@@ -20,6 +20,7 @@ import {
 import MetricCard from '@/components/MetricCard';
 import ChartCard from '@/components/ChartCard';
 import DateRangeFilter from '@/components/DateRangeFilter';
+import { kpiTooltips } from '@/lib/kpiTooltips';
 
 const chartConfig: Record<string, Partial<ChartConfiguration>> = {
   line: {
@@ -293,24 +294,28 @@ export default function Home() {
               value={formatCurrency(latestData.totalRevenue)}
               trend={revenueTrend}
               color="emerald"
+              tooltip={kpiTooltips.totalRevenue}
             />
             <MetricCard
               title="Net Income"
               value={formatCurrency(latestData.netIncome)}
               trend={incomeTrend}
               color="blue"
+              tooltip={kpiTooltips.netIncome}
             />
             <MetricCard
               title="Total Assets"
               value={formatCurrency(latestData.totalAssets)}
               trend={assetsTrend}
               color="purple"
+              tooltip={kpiTooltips.totalAssets}
             />
             <MetricCard
               title="Shareholders Equity"
               value={formatCurrency(latestData.shareholdersEquity)}
               trend={equityTrend}
               color="amber"
+              tooltip={kpiTooltips.shareholdersEquity}
             />
           </div>
         </div>
@@ -326,18 +331,21 @@ export default function Home() {
               value={formatPercent(latestData.roa)}
               unit="Measures asset efficiency"
               color="emerald"
+              tooltip={kpiTooltips.roa}
             />
             <MetricCard
               title="Return on Equity (ROE)"
               value={formatPercent(latestData.roe)}
               unit="Measures shareholder returns"
               color="blue"
+              tooltip={kpiTooltips.roe}
             />
             <MetricCard
               title="Net Interest Margin (NIM)"
               value={formatPercent(latestData.nim)}
               unit="Core profitability metric"
               color="amber"
+              tooltip={kpiTooltips.nim}
             />
           </div>
         </div>
