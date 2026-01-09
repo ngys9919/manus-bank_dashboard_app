@@ -20,6 +20,7 @@ import {
 import MetricCard from '@/components/MetricCard';
 import ChartCard from '@/components/ChartCard';
 import DateRangeFilter from '@/components/DateRangeFilter';
+import ExportButton from '@/components/ExportButton';
 import { kpiTooltips } from '@/lib/kpiTooltips';
 
 const chartConfig: Record<string, Partial<ChartConfiguration>> = {
@@ -83,6 +84,7 @@ export default function Home() {
   const loansDepositsChartRef = useRef<HTMLCanvasElement>(null);
 
   const chartsRef = useRef<Record<string, Chart | null>>({});
+  const dashboardRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     loadFinancialData().then((financialData) => {
@@ -280,8 +282,18 @@ export default function Home() {
 
       {/* Main Content */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-        {/* Date Range Filter */}
-        <DateRangeFilter data={data} onFilterChange={handleFilterChange} />
+        {/* Export Button */}
+        <div className="flex justify-end mb-6">
+          <ExportButton
+            dashboardRef={dashboardRef as React.RefObject<HTMLDivElement>}
+            dateRange={`${data[startIndex]?.year || ''} Q${data[startIndex]?.quarter || ''} to ${data[endIndex]?.year || ''} Q${data[endIndex]?.quarter || ''}`}
+          />
+        </div>
+
+        {/* Dashboard Content */}
+        <div ref={dashboardRef}>
+          {/* Date Range Filter */}
+          <DateRangeFilter data={data} onFilterChange={handleFilterChange} />
 
         {/* Key Metrics Section */}
         <div className="mb-12">
@@ -350,8 +362,8 @@ export default function Home() {
           </div>
         </div>
 
-        {/* Charts Section */}
-        <div className="space-y-8">
+          {/* Charts Section */}
+          <div className="space-y-8">
           {/* Revenue & Expenses */}
           <ChartCard
             title="Revenue vs Expenses Trend"
@@ -431,6 +443,7 @@ export default function Home() {
             Data period: {filteredData[0].period} to {latestData.period} • Total
             quarters analyzed: {filteredData.length}
           </p>
+        </div>
         </div>
       </div>
     </div>
