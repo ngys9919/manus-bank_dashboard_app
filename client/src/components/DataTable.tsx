@@ -1,6 +1,14 @@
 import { useState, useMemo } from 'react';
-import { ChevronUp, ChevronDown, Download } from 'lucide-react';
+import { ChevronUp, ChevronDown, Download, Settings } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuTrigger,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+} from '@/components/ui/dropdown-menu';
 import type { FinancialData } from '@/lib/dataParser';
 import { formatCurrency, formatPercent } from '@/lib/dataParser';
 
@@ -11,12 +19,117 @@ interface DataTableProps {
 type SortField = keyof FinancialData;
 type SortDirection = 'asc' | 'desc';
 
+interface ColumnConfig {
+  key: keyof FinancialData;
+  label: string;
+  visible: boolean;
+  formatter: (value: any) => string;
+}
+
 const ITEMS_PER_PAGE = 10;
+
+const DEFAULT_COLUMNS: ColumnConfig[] = [
+  { key: 'period', label: 'Period', visible: true, formatter: (v) => v },
+  {
+    key: 'totalRevenue',
+    label: 'Revenue',
+    visible: true,
+    formatter: (v) => formatCurrency(v),
+  },
+  {
+    key: 'totalExpenses',
+    label: 'Expenses',
+    visible: true,
+    formatter: (v) => formatCurrency(v),
+  },
+  {
+    key: 'netIncome',
+    label: 'Net Income',
+    visible: true,
+    formatter: (v) => formatCurrency(v),
+  },
+  {
+    key: 'totalAssets',
+    label: 'Total Assets',
+    visible: true,
+    formatter: (v) => formatCurrency(v),
+  },
+  {
+    key: 'shareholdersEquity',
+    label: 'Equity',
+    visible: true,
+    formatter: (v) => formatCurrency(v),
+  },
+  { key: 'roa', label: 'ROA', visible: false, formatter: (v) => formatPercent(v) },
+  { key: 'roe', label: 'ROE', visible: false, formatter: (v) => formatPercent(v) },
+  { key: 'nim', label: 'NIM', visible: false, formatter: (v) => formatPercent(v) },
+  {
+    key: 'customerDeposits',
+    label: 'Customer Deposits',
+    visible: false,
+    formatter: (v) => formatCurrency(v),
+  },
+  {
+    key: 'loansOutstanding',
+    label: 'Loans Outstanding',
+    visible: false,
+    formatter: (v) => formatCurrency(v),
+  },
+  {
+    key: 'totalLiabilities',
+    label: 'Total Liabilities',
+    visible: false,
+    formatter: (v) => formatCurrency(v),
+  },
+  {
+    key: 'interestIncome',
+    label: 'Interest Income',
+    visible: false,
+    formatter: (v) => formatCurrency(v),
+  },
+  {
+    key: 'nonInterestIncome',
+    label: 'Non-Interest Income',
+    visible: false,
+    formatter: (v) => formatCurrency(v),
+  },
+  {
+    key: 'interestExpense',
+    label: 'Interest Expense',
+    visible: false,
+    formatter: (v) => formatCurrency(v),
+  },
+  {
+    key: 'operatingExpense',
+    label: 'Operating Expense',
+    visible: false,
+    formatter: (v) => formatCurrency(v),
+  },
+  {
+    key: 'provisionForLosses',
+    label: 'Provision for Losses',
+    visible: false,
+    formatter: (v) => formatCurrency(v),
+  },
+  {
+    key: 'efficiencyRatio',
+    label: 'Efficiency Ratio',
+    visible: false,
+    formatter: (v) => formatPercent(v),
+  },
+  {
+    key: 'loanToDepositRatio',
+    label: 'Loan-to-Deposit Ratio',
+    visible: false,
+    formatter: (v) => formatPercent(v),
+  },
+];
 
 export default function DataTable({ data }: DataTableProps) {
   const [sortField, setSortField] = useState<SortField>('period');
   const [sortDirection, setSortDirection] = useState<SortDirection>('asc');
   const [currentPage, setCurrentPage] = useState(1);
+  const [columns, setColumns] = useState<ColumnConfig[]>(DEFAULT_COLUMNS);
 
   const sortedData = useMemo(() => {
     const sorted = [...data].sort((a, b) => {
@@ -46,6 +159,8 @@ export default function DataTable({ data }: DataTableProps) {
     startIndex + ITEMS_PER_PAGE
   );
 
+  const visibleColumns = columns.filter((col) => col.visible);
+
   const handleSort = (field: SortField) => {
     if (sortField === field) {
       setSortDirection(sortDirection === 'asc' ? 'desc' : 'asc');
@@ -56,50 +171,20 @@ export default function DataTable({ data }: DataTableProps) {
     setCurrentPage(1);
   };
 
-  const handleExportCSV = () => {
-    const headers = [
-      'Period',
-      'Year',
-      'Quarter',
-      'Total Revenue',
-      'Total Expenses',
-      'Net Income',
-      'Total Assets',
-      'Total Liabilities',
-      'Shareholders Equity',
-      'Customer Deposits',
-      'Loans Outstanding',
-      'Interest Income',
-      'Non-Interest Income',
-      'Interest Expense',
-      'Operating Expense',
-      'Provision for Losses',
-      'ROA',
-      'ROE',
-      'NIM',
-    ];
+  const handleColumnToggle = (key: keyof FinancialData) => {
+    setColumns((prevColumns) =>
+      prevColumns.map((col) =>
+        col.key === key ? { ...col, visible: !col.visible } : col
+      )
+    );
+  };
 
-    const rows = sortedData.map((row) => [
-      row.period,
-      row.year,
-      row.quarter,
-      row.totalRevenue,
-      row.totalExpenses,
-      row.netIncome,
-      row.totalAssets,
-      row.totalLiabilities,
-      row.shareholdersEquity,
-      row.customerDeposits,
-      row.loansOutstanding,
-      row.interestIncome,
-      row.nonInterestIncome,
-      row.interestExpense,
-      row.operatingExpense,
-      row.provisionForLosses,
-      row.roa,
-      row.roe,
-      row.nim,
-    ]);
+  const handleExportCSV = () => {
+    const headers = visibleColumns.map((col) => col.label);
+
+    const rows = sortedData.map((row) =>
+      visibleColumns.map((col) => row[col.key])
+    );
 
     const csvContent = [
       headers.join(','),
@@ -132,102 +217,70 @@ export default function DataTable({ data }: DataTableProps) {
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <h3 className="text-lg font-semibold text-gray-900">Raw Data View</h3>
-        <Button
-          onClick={handleExportCSV}
-          variant="outline"
-          size="sm"
-          className="gap-2"
-        >
-          <Download size={16} />
-          Export CSV
-        </Button>
+        <div className="flex gap-2">
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline" size="sm" className="gap-2">
+                <Settings size={16} />
+                Columns
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-56">
+              <DropdownMenuLabel>Show/Hide Columns</DropdownMenuLabel>
+              <DropdownMenuSeparator />
+              <div className="max-h-64 overflow-y-auto p-2 space-y-2">
+                {columns.map((column) => (
+                  <div key={column.key} className="flex items-center gap-2">
+                    <Checkbox
+                      id={`col-${column.key}`}
+                      checked={column.visible}
+                      onCheckedChange={() => handleColumnToggle(column.key)}
+                    />
+                    <label
+                      htmlFor={`col-${column.key}`}
+                      className="text-sm font-medium cursor-pointer flex-1"
+                    >
+                      {column.label}
+                    </label>
+                  </div>
+                ))}
+              </div>
+            </DropdownMenuContent>
+          </DropdownMenu>
+          <Button
+            onClick={handleExportCSV}
+            variant="outline"
+            size="sm"
+            className="gap-2"
+          >
+            <Download size={16} />
+            Export CSV
+          </Button>
+        </div>
       </div>
 
       <div className="overflow-x-auto border border-gray-200 rounded-lg">
         <table className="w-full text-sm">
           <thead className="bg-gray-50 border-b border-gray-200">
             <tr>
-              <th
-                className="px-4 py-3 text-left font-semibold text-gray-700 cursor-pointer hover:bg-gray-100"
-                onClick={() => handleSort('period')}
-              >
-                <div className="flex items-center gap-2">
-                  Period
-                  <SortIcon field="period" />
-                </div>
-              </th>
-              <th
-                className="px-4 py-3 text-right font-semibold text-gray-700 cursor-pointer hover:bg-gray-100"
-                onClick={() => handleSort('totalRevenue')}
-              >
-                <div className="flex items-center justify-end gap-2">
-                  Revenue
-                  <SortIcon field="totalRevenue" />
-                </div>
-              </th>
-              <th
-                className="px-4 py-3 text-right font-semibold text-gray-700 cursor-pointer hover:bg-gray-100"
-                onClick={() => handleSort('totalExpenses')}
-              >
-                <div className="flex items-center justify-end gap-2">
-                  Expenses
-                  <SortIcon field="totalExpenses" />
-                </div>
-              </th>
-              <th
-                className="px-4 py-3 text-right font-semibold text-gray-700 cursor-pointer hover:bg-gray-100"
-                onClick={() => handleSort('netIncome')}
-              >
-                <div className="flex items-center justify-end gap-2">
-                  Net Income
-                  <SortIcon field="netIncome" />
-                </div>
-              </th>
-              <th
-                className="px-4 py-3 text-right font-semibold text-gray-700 cursor-pointer hover:bg-gray-100"
-                onClick={() => handleSort('totalAssets')}
-              >
-                <div className="flex items-center justify-end gap-2">
-                  Total Assets
-                  <SortIcon field="totalAssets" />
-                </div>
-              </th>
-              <th
-                className="px-4 py-3 text-right font-semibold text-gray-700 cursor-pointer hover:bg-gray-100"
-                onClick={() => handleSort('shareholdersEquity')}
-              >
-                <div className="flex items-center justify-end gap-2">
-                  Equity
-                  <SortIcon field="shareholdersEquity" />
-                </div>
-              </th>
-              <th
-                className="px-4 py-3 text-right font-semibold text-gray-700 cursor-pointer hover:bg-gray-100"
-                onClick={() => handleSort('roa')}
-              >
-                <div className="flex items-center justify-end gap-2">
-                  ROA
-                  <SortIcon field="roa" />
-                </div>
-              </th>
-              <th
-                className="px-4 py-3 text-right font-semibold text-gray-700 cursor-pointer hover:bg-gray-100"
-                onClick={() => handleSort('roe')}
-              >
-                <div className="flex items-center justify-end gap-2">
-                  ROE
-                  <SortIcon field="roe" />
-                </div>
-              </th>
-              <th
-                className="px-4 py-3 text-right font-semibold text-gray-700 cursor-pointer hover:bg-gray-100"
-                onClick={() => handleSort('nim')}
-              >
-                <div className="flex items-center justify-end gap-2">
-                  NIM
-                  <SortIcon field="nim" />
-                </div>
-              </th>
+              {visibleColumns.map((column) => (
+                <th
+                  key={column.key}
+                  className={`px-4 py-3 font-semibold text-gray-700 cursor-pointer hover:bg-gray-100 ${
+                    column.key === 'period' ? 'text-left' : 'text-right'
+                  }`}
+                  onClick={() => handleSort(column.key)}
+                >
+                  <div
+                    className={`flex items-center gap-2 ${
+                      column.key === 'period' ? 'justify-start' : 'justify-end'
+                    }`}
+                  >
+                    {column.label}
+                    <SortIcon field={column.key} />
+                  </div>
+                </th>
+              ))}
             </tr>
           </thead>
           <tbody>
@@ -236,33 +289,22 @@ export default function DataTable({ data }: DataTableProps) {
                 key={idx}
                 className="border-b border-gray-200 hover:bg-gray-50 transition-colors"
               >
-                <td className="px-4 py-3 font-medium text-gray-900">
-                  {row.period}
-                </td>
-                <td className="px-4 py-3 text-right text-gray-700">
-                  {formatCurrency(row.totalRevenue)}
-                </td>
-                <td className="px-4 py-3 text-right text-gray-700">
-                  {formatCurrency(row.totalExpenses)}
-                </td>
-                <td className="px-4 py-3 text-right font-semibold text-emerald-600">
-                  {formatCurrency(row.netIncome)}
-                </td>
-                <td className="px-4 py-3 text-right text-gray-700">
-                  {formatCurrency(row.totalAssets)}
-                </td>
-                <td className="px-4 py-3 text-right text-gray-700">
-                  {formatCurrency(row.shareholdersEquity)}
-                </td>
-                <td className="px-4 py-3 text-right text-gray-700">
-                  {formatPercent(row.roa)}
-                </td>
-                <td className="px-4 py-3 text-right text-gray-700">
-                  {formatPercent(row.roe)}
-                </td>
-                <td className="px-4 py-3 text-right text-gray-700">
-                  {formatPercent(row.nim)}
-                </td>
+                {visibleColumns.map((column) => (
+                  <td
+                    key={column.key}
+                    className={`px-4 py-3 ${
+                      column.key === 'period'
+                        ? 'font-medium text-gray-900'
+                        : 'text-gray-700'
+                    } ${
+                      column.key === 'netIncome'
+                        ? 'font-semibold text-emerald-600'
+                        : ''
+                    } ${column.key === 'period' ? 'text-left' : 'text-right'}`}
+                  >
+                    {column.formatter(row[column.key])}
+                  </td>
+                ))}
               </tr>
             ))}
           </tbody>
@@ -284,7 +326,7 @@ export default function DataTable({ data }: DataTableProps) {
           >
             Previous
           </Button>
-          <div className="flex items-center gap-2">
+          <div className="flex gap-2">
             {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
               <Button
                 key={page}
