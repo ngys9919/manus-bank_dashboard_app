@@ -1,5 +1,5 @@
 import { useState, useMemo } from 'react';
-import { ChevronUp, ChevronDown, Download, Settings } from 'lucide-react';
+import { ChevronUp, ChevronDown, Download, Settings, Search, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
@@ -130,9 +130,33 @@ export default function DataTable({ data }: DataTableProps) {
   const [sortDirection, setSortDirection] = useState<SortDirection>('asc');
   const [currentPage, setCurrentPage] = useState(1);
   const [columns, setColumns] = useState<ColumnConfig[]>(DEFAULT_COLUMNS);
+  const [searchQuery, setSearchQuery] = useState('');
+
+  const visibleColumns = useMemo(
+    () => columns.filter((col) => col.visible),
+    [columns]
+  );
+
+  const filteredData = useMemo(() => {
+    if (!searchQuery.trim()) return data;
+
+    const query = searchQuery.toLowerCase();
+    return data.filter((row) => {
+      return visibleColumns.some((col) => {
+        const value = row[col.key];
+        if (typeof value === 'string') {
+          return value.toLowerCase().includes(query);
+        }
+        if (typeof value === 'number') {
+          return value.toString().includes(query);
+        }
+        return false;
+      });
+    });
+  }, [data, searchQuery, visibleColumns]);
 
   const sortedData = useMemo(() => {
-    const sorted = [...data].sort((a, b) => {
+    const sorted = [...filteredData].sort((a, b) => {
       const aVal = a[sortField];
       const bVal = b[sortField];
 
@@ -150,7 +174,7 @@ export default function DataTable({ data }: DataTableProps) {
     });
 
     return sorted;
-  }, [data, sortField, sortDirection]);
+  }, [filteredData, sortField, sortDirection]);
 
   const totalPages = Math.ceil(sortedData.length / ITEMS_PER_PAGE);
   const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
@@ -158,8 +182,6 @@ export default function DataTable({ data }: DataTableProps) {
     startIndex,
     startIndex + ITEMS_PER_PAGE
   );
-
-  const visibleColumns = columns.filter((col) => col.visible);
 
   const handleSort = (field: SortField) => {
     if (sortField === field) {
@@ -217,7 +239,31 @@ export default function DataTable({ data }: DataTableProps) {
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <h3 className="text-lg font-semibold text-gray-900">Raw Data View</h3>
-        <div className="flex gap-2">
+        <div className="flex gap-2 items-center">
+          <div className="relative">
+            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={16} />
+            <input
+              type="text"
+              placeholder="Search rows..."
+              value={searchQuery}
+              onChange={(e) => {
+                setSearchQuery(e.target.value);
+                setCurrentPage(1);
+              }}
+              className="pl-10 pr-10 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 w-48"
+            />
+            {searchQuery && (
+              <button
+                onClick={() => {
+                  setSearchQuery('');
+                  setCurrentPage(1);
+                }}
+                className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600"
+              >
+                <X size={16} />
+              </button>
+            )}
+          </div>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="outline" size="sm" className="gap-2">
@@ -314,6 +360,11 @@ export default function DataTable({ data }: DataTableProps) {
       {/* Pagination */}
       <div className="flex items-center justify-between">
         <div className="text-sm text-gray-600">
+          {searchQuery && (
+            <>
+              Found {sortedData.length} of {data.length} rows •{' '}
+            </>
+          )}
           Showing {startIndex + 1} to {Math.min(startIndex + ITEMS_PER_PAGE, sortedData.length)} of{' '}
           {sortedData.length} rows
         </div>
