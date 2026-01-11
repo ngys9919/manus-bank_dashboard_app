@@ -133,6 +133,7 @@ export default function DataTable({ data }: DataTableProps) {
   const [columns, setColumns] = useState<ColumnConfig[]>(DEFAULT_COLUMNS);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedRows, setSelectedRows] = useState<Set<RowId>>(new Set());
+  const [expandedRowId, setExpandedRowId] = useState<RowId | null>(null);
 
   const visibleColumns = useMemo(
     () => columns.filter((col) => col.visible),
@@ -434,42 +435,190 @@ export default function DataTable({ data }: DataTableProps) {
                   </div>
                 </th>
               ))}
+              <th className="px-4 py-3 w-20 text-left font-semibold text-gray-700">
+                Actions
+              </th>
             </tr>
           </thead>
           <tbody>
             {paginatedData.map((row, idx) => {
               const rowId = getRowId(startIndex + idx);
               const isSelected = selectedRows.has(rowId);
+              const isExpanded = expandedRowId === rowId;
               return (
-                <tr
-                  key={idx}
-                  className={`border-b border-gray-200 transition-colors ${
-                    isSelected ? 'bg-blue-50' : 'hover:bg-gray-50'
-                  }`}
-                >
-                  <td className="px-4 py-3 w-12">
-                    <Checkbox
-                      checked={isSelected}
-                      onCheckedChange={() => handleSelectRow(rowId)}
-                    />
-                  </td>
-                  {visibleColumns.map((column) => (
-                    <td
-                      key={column.key}
-                      className={`px-4 py-3 ${
-                        column.key === 'period'
-                          ? 'font-medium text-gray-900'
-                          : 'text-gray-700'
-                      } ${
-                        column.key === 'netIncome'
-                          ? 'font-semibold text-emerald-600'
-                          : ''
-                      } ${column.key === 'period' ? 'text-left' : 'text-right'}`}
-                    >
-                      {column.formatter(row[column.key])}
+                <React.Fragment key={idx}>
+                  <tr
+                    className={`border-b border-gray-200 transition-colors ${
+                      isSelected ? 'bg-blue-50' : 'hover:bg-gray-50'
+                    }`}
+                  >
+                    <td className="px-4 py-3 w-12">
+                      <Checkbox
+                        checked={isSelected}
+                        onCheckedChange={() => handleSelectRow(rowId)}
+                      />
                     </td>
-                  ))}
-                </tr>
+                    {visibleColumns.map((column) => (
+                      <td
+                        key={column.key}
+                        className={`px-4 py-3 ${
+                          column.key === 'period'
+                            ? 'font-medium text-gray-900'
+                            : 'text-gray-700'
+                        } ${
+                          column.key === 'netIncome'
+                            ? 'font-semibold text-emerald-600'
+                            : ''
+                        } ${column.key === 'period' ? 'text-left' : 'text-right'}`}
+                      >
+                        {column.formatter(row[column.key])}
+                      </td>
+                    ))}
+                    <td className="px-4 py-3 w-20">
+                      <button
+                        onClick={() =>
+                          setExpandedRowId(isExpanded ? null : rowId)
+                        }
+                        className="text-blue-600 hover:text-blue-800 font-medium transition-colors text-sm"
+                      >
+                        {isExpanded ? 'Hide' : 'Details'}
+                      </button>
+                    </td>
+                  </tr>
+                  {isExpanded && (
+                    <tr className="bg-blue-50 border-b border-gray-200">
+                      <td colSpan={visibleColumns.length + 2} className="px-4 py-6">
+                        <div className="space-y-8">
+                          <div>
+                            <h4 className="text-sm font-semibold text-gray-900 mb-4 pb-2 border-b border-gray-300">
+                              Income Statement
+                            </h4>
+                            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+                              <div className="space-y-1">
+                                <p className="text-xs font-medium text-gray-600 uppercase tracking-wide">
+                                  Interest Income
+                                </p>
+                                <p className="text-sm font-semibold text-gray-900">
+                                  {formatCurrency(row.interestIncome)}
+                                </p>
+                              </div>
+                              <div className="space-y-1">
+                                <p className="text-xs font-medium text-gray-600 uppercase tracking-wide">
+                                  Non-Interest Income
+                                </p>
+                                <p className="text-sm font-semibold text-gray-900">
+                                  {formatCurrency(row.nonInterestIncome)}
+                                </p>
+                              </div>
+                              <div className="space-y-1">
+                                <p className="text-xs font-medium text-gray-600 uppercase tracking-wide">
+                                  Interest Expense
+                                </p>
+                                <p className="text-sm font-semibold text-gray-900">
+                                  {formatCurrency(row.interestExpense)}
+                                </p>
+                              </div>
+                              <div className="space-y-1">
+                                <p className="text-xs font-medium text-gray-600 uppercase tracking-wide">
+                                  Operating Expense
+                                </p>
+                                <p className="text-sm font-semibold text-gray-900">
+                                  {formatCurrency(row.operatingExpense)}
+                                </p>
+                              </div>
+                              <div className="space-y-1">
+                                <p className="text-xs font-medium text-gray-600 uppercase tracking-wide">
+                                  Provision for Losses
+                                </p>
+                                <p className="text-sm font-semibold text-gray-900">
+                                  {formatCurrency(row.provisionForLosses)}
+                                </p>
+                              </div>
+                            </div>
+                          </div>
+                          <div>
+                            <h4 className="text-sm font-semibold text-gray-900 mb-4 pb-2 border-b border-gray-300">
+                              Balance Sheet
+                            </h4>
+                            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+                              <div className="space-y-1">
+                                <p className="text-xs font-medium text-gray-600 uppercase tracking-wide">
+                                  Customer Deposits
+                                </p>
+                                <p className="text-sm font-semibold text-gray-900">
+                                  {formatCurrency(row.customerDeposits)}
+                                </p>
+                              </div>
+                              <div className="space-y-1">
+                                <p className="text-xs font-medium text-gray-600 uppercase tracking-wide">
+                                  Loans Outstanding
+                                </p>
+                                <p className="text-sm font-semibold text-gray-900">
+                                  {formatCurrency(row.loansOutstanding)}
+                                </p>
+                              </div>
+                              <div className="space-y-1">
+                                <p className="text-xs font-medium text-gray-600 uppercase tracking-wide">
+                                  Total Liabilities
+                                </p>
+                                <p className="text-sm font-semibold text-gray-900">
+                                  {formatCurrency(row.totalLiabilities)}
+                                </p>
+                              </div>
+                            </div>
+                          </div>
+                          <div>
+                            <h4 className="text-sm font-semibold text-gray-900 mb-4 pb-2 border-b border-gray-300">
+                              Financial Ratios
+                            </h4>
+                            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+                              <div className="space-y-1">
+                                <p className="text-xs font-medium text-gray-600 uppercase tracking-wide">
+                                  ROA
+                                </p>
+                                <p className="text-sm font-semibold text-gray-900">
+                                  {formatPercent(row.roa)}
+                                </p>
+                              </div>
+                              <div className="space-y-1">
+                                <p className="text-xs font-medium text-gray-600 uppercase tracking-wide">
+                                  ROE
+                                </p>
+                                <p className="text-sm font-semibold text-gray-900">
+                                  {formatPercent(row.roe)}
+                                </p>
+                              </div>
+                              <div className="space-y-1">
+                                <p className="text-xs font-medium text-gray-600 uppercase tracking-wide">
+                                  NIM
+                                </p>
+                                <p className="text-sm font-semibold text-gray-900">
+                                  {formatPercent(row.nim)}
+                                </p>
+                              </div>
+                              <div className="space-y-1">
+                                <p className="text-xs font-medium text-gray-600 uppercase tracking-wide">
+                                  Efficiency Ratio
+                                </p>
+                                <p className="text-sm font-semibold text-gray-900">
+                                  {formatPercent(row.efficiencyRatio)}
+                                </p>
+                              </div>
+                              <div className="space-y-1">
+                                <p className="text-xs font-medium text-gray-600 uppercase tracking-wide">
+                                  Loan-to-Deposit Ratio
+                                </p>
+                                <p className="text-sm font-semibold text-gray-900">
+                                  {formatPercent(row.loanToDepositRatio)}
+                                </p>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      </td>
+                    </tr>
+                  )}
+                </React.Fragment>
               );
             })}
           </tbody>
@@ -522,3 +671,5 @@ export default function DataTable({ data }: DataTableProps) {
     </div>
   );
 }
+
+import React from 'react';
