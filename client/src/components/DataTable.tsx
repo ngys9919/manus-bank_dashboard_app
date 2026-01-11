@@ -18,6 +18,7 @@ interface DataTableProps {
 
 type SortField = keyof FinancialData;
 type SortDirection = 'asc' | 'desc';
+type RowId = string;
 
 interface ColumnConfig {
   key: keyof FinancialData;
@@ -131,6 +132,7 @@ export default function DataTable({ data }: DataTableProps) {
   const [currentPage, setCurrentPage] = useState(1);
   const [columns, setColumns] = useState<ColumnConfig[]>(DEFAULT_COLUMNS);
   const [searchQuery, setSearchQuery] = useState('');
+  const [selectedRows, setSelectedRows] = useState<Set<RowId>>(new Set());
 
   const visibleColumns = useMemo(
     () => columns.filter((col) => col.visible),
@@ -183,6 +185,23 @@ export default function DataTable({ data }: DataTableProps) {
     startIndex + ITEMS_PER_PAGE
   );
 
+  const getRowId = (index: number): RowId => `row-${index}`;
+
+  const allRowIds = useMemo(
+    () => new Set(paginatedData.map((_, idx) => getRowId(startIndex + idx))),
+    [paginatedData, startIndex]
+  );
+
+  const isAllSelected = useMemo(
+    () => allRowIds.size > 0 && Array.from(allRowIds).every(id => selectedRows.has(id)),
+    [allRowIds, selectedRows]
+  );
+
+  const isIndeterminate = useMemo(
+    () => selectedRows.size > 0 && !isAllSelected,
+    [selectedRows, isAllSelected]
+  );
+
   const handleSort = (field: SortField) => {
     if (sortField === field) {
       setSortDirection(sortDirection === 'asc' ? 'desc' : 'asc');
@@ -199,6 +218,53 @@ export default function DataTable({ data }: DataTableProps) {
         col.key === key ? { ...col, visible: !col.visible } : col
       )
     );
+  };
+
+  const handleSelectAll = () => {
+    if (isAllSelected) {
+      setSelectedRows(new Set());
+    } else {
+      setSelectedRows(new Set(Array.from(allRowIds)));
+    }
+  };
+
+  const handleSelectRow = (rowId: RowId) => {
+    const newSelected = new Set(selectedRows);
+    if (newSelected.has(rowId)) {
+      newSelected.delete(rowId);
+    } else {
+      newSelected.add(rowId);
+    }
+    setSelectedRows(newSelected);
+  };
+
+  const handleExportSelected = () => {
+    const selectedIndices = Array.from(selectedRows)
+      .map(id => parseInt(id.split('-')[1]))
+      .sort((a, b) => a - b);
+
+    const selectedData = selectedIndices.map(idx => sortedData[idx]);
+    const headers = visibleColumns.map((col) => col.label);
+
+    const rows = selectedData.map((row) =>
+      visibleColumns.map((col) => row[col.key])
+    );
+
+    const csvContent = [
+      headers.join(','),
+      ...rows.map((row) => row.join(',')),
+    ].join('\n');
+
+    const blob = new Blob([csvContent], { type: 'text/csv' });
+    const url = window.URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `financial-data-selected-${new Date().toISOString().split('T')[0]}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    window.URL.revokeObjectURL(url);
+    setSelectedRows(new Set());
   };
 
   const handleExportCSV = () => {
@@ -224,6 +290,10 @@ export default function DataTable({ data }: DataTableProps) {
     window.URL.revokeObjectURL(url);
   };
 
+  const handleClearSelection = () => {
+    setSelectedRows(new Set());
+  };
+
   const SortIcon = ({ field }: { field: SortField }) => {
     if (sortField !== field) {
       return <div className="w-4 h-4 opacity-30" />;
@@ -238,7 +308,22 @@ export default function DataTable({ data }: DataTableProps) {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <h3 className="text-lg font-semibold text-gray-900">Raw Data View</h3>
+        <div className="flex items-center gap-4">
+          <h3 className="text-lg font-semibold text-gray-900">Raw Data View</h3>
+          {selectedRows.size > 0 && (
+            <div className="flex items-center gap-2 px-3 py-1 bg-blue-50 border border-blue-200 rounded-md">
+              <span className="text-sm font-medium text-blue-900">
+                {selectedRows.size} selected
+              </span>
+              <button
+                onClick={handleClearSelection}
+                className="text-xs text-blue-600 hover:text-blue-800 font-medium"
+              >
+                Clear
+              </button>
+            </div>
+          )}
+        </div>
         <div className="flex gap-2 items-center">
           <div className="relative">
             <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={16} />
@@ -302,6 +387,17 @@ export default function DataTable({ data }: DataTableProps) {
             <Download size={16} />
             Export CSV
           </Button>
+          {selectedRows.size > 0 && (
+            <Button
+              onClick={handleExportSelected}
+              variant="default"
+              size="sm"
+              className="gap-2 bg-emerald-600 hover:bg-emerald-700"
+            >
+              <Download size={16} />
+              Export Selected
+            </Button>
+          )}
         </div>
       </div>
 
@@ -309,6 +405,17 @@ export default function DataTable({ data }: DataTableProps) {
         <table className="w-full text-sm">
           <thead className="bg-gray-50 border-b border-gray-200">
             <tr>
+              <th className="px-4 py-3 w-12">
+                <Checkbox
+                  checked={isAllSelected}
+                  ref={(el) => {
+                    if (el) {
+                      (el as any).indeterminate = isIndeterminate;
+                    }
+                  }}
+                  onCheckedChange={handleSelectAll}
+                />
+              </th>
               {visibleColumns.map((column) => (
                 <th
                   key={column.key}
@@ -330,29 +437,41 @@ export default function DataTable({ data }: DataTableProps) {
             </tr>
           </thead>
           <tbody>
-            {paginatedData.map((row, idx) => (
-              <tr
-                key={idx}
-                className="border-b border-gray-200 hover:bg-gray-50 transition-colors"
-              >
-                {visibleColumns.map((column) => (
-                  <td
-                    key={column.key}
-                    className={`px-4 py-3 ${
-                      column.key === 'period'
-                        ? 'font-medium text-gray-900'
-                        : 'text-gray-700'
-                    } ${
-                      column.key === 'netIncome'
-                        ? 'font-semibold text-emerald-600'
-                        : ''
-                    } ${column.key === 'period' ? 'text-left' : 'text-right'}`}
-                  >
-                    {column.formatter(row[column.key])}
+            {paginatedData.map((row, idx) => {
+              const rowId = getRowId(startIndex + idx);
+              const isSelected = selectedRows.has(rowId);
+              return (
+                <tr
+                  key={idx}
+                  className={`border-b border-gray-200 transition-colors ${
+                    isSelected ? 'bg-blue-50' : 'hover:bg-gray-50'
+                  }`}
+                >
+                  <td className="px-4 py-3 w-12">
+                    <Checkbox
+                      checked={isSelected}
+                      onCheckedChange={() => handleSelectRow(rowId)}
+                    />
                   </td>
-                ))}
-              </tr>
-            ))}
+                  {visibleColumns.map((column) => (
+                    <td
+                      key={column.key}
+                      className={`px-4 py-3 ${
+                        column.key === 'period'
+                          ? 'font-medium text-gray-900'
+                          : 'text-gray-700'
+                      } ${
+                        column.key === 'netIncome'
+                          ? 'font-semibold text-emerald-600'
+                          : ''
+                      } ${column.key === 'period' ? 'text-left' : 'text-right'}`}
+                    >
+                      {column.formatter(row[column.key])}
+                    </td>
+                  ))}
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       </div>
