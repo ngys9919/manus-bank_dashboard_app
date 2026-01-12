@@ -8,9 +8,11 @@ import {
   DropdownMenuTrigger,
   DropdownMenuLabel,
   DropdownMenuSeparator,
+  DropdownMenuItem,
 } from '@/components/ui/dropdown-menu';
 import type { FinancialData } from '@/lib/dataParser';
 import { formatCurrency, formatPercent } from '@/lib/dataParser';
+import { exportAsCSV, exportAsExcel, exportAsJSON, generateFilename } from '@/lib/exportData';
 
 interface DataTableProps {
   data: FinancialData[];
@@ -268,27 +270,19 @@ export default function DataTable({ data }: DataTableProps) {
     setSelectedRows(new Set());
   };
 
-  const handleExportCSV = () => {
-    const headers = visibleColumns.map((col) => col.label);
-
-    const rows = sortedData.map((row) =>
-      visibleColumns.map((col) => row[col.key])
-    );
-
-    const csvContent = [
-      headers.join(','),
-      ...rows.map((row) => row.join(',')),
-    ].join('\n');
-
-    const blob = new Blob([csvContent], { type: 'text/csv' });
-    const url = window.URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `financial-data-${new Date().toISOString().split('T')[0]}.csv`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    window.URL.revokeObjectURL(url);
+  const handleExportFormat = (format: 'csv' | 'xlsx' | 'json') => {
+    const filename = generateFilename(format, data[0]?.period, data[data.length - 1]?.period);
+    switch (format) {
+      case 'csv':
+        exportAsCSV(sortedData, filename);
+        break;
+      case 'xlsx':
+        exportAsExcel(sortedData, filename);
+        break;
+      case 'json':
+        exportAsJSON(sortedData, filename);
+        break;
+    }
   };
 
   const handleClearSelection = () => {
@@ -379,15 +373,36 @@ export default function DataTable({ data }: DataTableProps) {
               </div>
             </DropdownMenuContent>
           </DropdownMenu>
-          <Button
-            onClick={handleExportCSV}
-            variant="outline"
-            size="sm"
-            className="gap-2"
-          >
-            <Download size={16} />
-            Export CSV
-          </Button>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline" size="sm" className="gap-2">
+                <Download size={16} />
+                Export
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuLabel>Export Format</DropdownMenuLabel>
+              <DropdownMenuSeparator />
+              <button
+                onClick={() => handleExportFormat('csv')}
+                className="w-full text-left px-2 py-1.5 text-sm hover:bg-gray-100 rounded cursor-pointer"
+              >
+                CSV (.csv)
+              </button>
+              <button
+                onClick={() => handleExportFormat('xlsx')}
+                className="w-full text-left px-2 py-1.5 text-sm hover:bg-gray-100 rounded cursor-pointer"
+              >
+                Excel (.xlsx)
+              </button>
+              <button
+                onClick={() => handleExportFormat('json')}
+                className="w-full text-left px-2 py-1.5 text-sm hover:bg-gray-100 rounded cursor-pointer"
+              >
+                JSON (.json)
+              </button>
+            </DropdownMenuContent>
+          </DropdownMenu>
           {selectedRows.size > 0 && (
             <Button
               onClick={handleExportSelected}
