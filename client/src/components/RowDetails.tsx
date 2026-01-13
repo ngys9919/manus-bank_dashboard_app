@@ -1,8 +1,8 @@
-import { ChevronDown, Save, Trash2 } from 'lucide-react';
+import { ChevronDown, Save, Trash2, Clock } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import type { FinancialData } from '@/lib/dataParser';
 import { formatCurrency, formatPercent } from '@/lib/dataParser';
-import { getNoteForPeriod, saveNote, deleteNote } from '@/lib/notesManager';
+import { getNoteForPeriod, saveNote, deleteNote, getNoteTimestamp } from '@/lib/notesManager';
 
 interface RowDetailsProps {
   data: FinancialData;
@@ -13,22 +13,41 @@ interface RowDetailsProps {
 export default function RowDetails({ data, isExpanded, onToggle }: RowDetailsProps) {
   const [noteText, setNoteText] = useState('');
   const [isSaving, setIsSaving] = useState(false);
+  const [noteTimestamp, setNoteTimestamp] = useState<number | null>(null);
 
   useEffect(() => {
-    // Load note when component mounts or data changes
+    // Load note and timestamp when component mounts or data changes
     const savedNote = getNoteForPeriod(data.period);
+    const timestamp = getNoteTimestamp(data.period);
     setNoteText(savedNote);
+    setNoteTimestamp(timestamp);
   }, [data.period]);
 
   const handleSaveNote = () => {
     setIsSaving(true);
     saveNote(data.period, noteText);
+    setNoteTimestamp(Date.now());
     setTimeout(() => setIsSaving(false), 500);
   };
 
   const handleDeleteNote = () => {
     deleteNote(data.period);
     setNoteText('');
+    setNoteTimestamp(null);
+  };
+
+  const formatTimestamp = (timestamp: number | null): string => {
+    if (!timestamp) return 'No saved notes';
+    const date = new Date(timestamp);
+    return date.toLocaleString('en-US', {
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      hour12: true,
+    });
   };
 
   const detailSections = [
@@ -132,9 +151,15 @@ export default function RowDetails({ data, isExpanded, onToggle }: RowDetailsPro
                 </div>
 
                 <div className="space-y-2">
-                  <label className="block text-sm font-semibold text-gray-900">
-                    📝 Add Notes
-                  </label>
+                  <div className="flex items-center justify-between">
+                    <label className="block text-sm font-semibold text-gray-900">
+                      📝 Add Notes
+                    </label>
+                    <div className="flex items-center gap-1 text-xs text-gray-500">
+                      <Clock size={14} />
+                      <span>{formatTimestamp(noteTimestamp)}</span>
+                    </div>
+                  </div>
                   <textarea
                     value={noteText}
                     onChange={(e) => setNoteText(e.target.value)}

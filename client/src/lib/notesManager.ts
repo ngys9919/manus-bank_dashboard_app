@@ -33,6 +33,14 @@ export const getNoteForPeriod = (period: string): string => {
 };
 
 /**
+ * Get timestamp for a specific period's note
+ */
+export const getNoteTimestamp = (period: string): number | null => {
+  const notes = getAllNotes();
+  return notes[period]?.timestamp || null;
+};
+
+/**
  * Save or update note for a period
  */
 export const saveNote = (period: string, note: string): void => {

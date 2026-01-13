@@ -15,6 +15,7 @@ import {
 import type { FinancialData } from '@/lib/dataParser';
 import { formatCurrency, formatPercent } from '@/lib/dataParser';
 import { exportAsCSV, exportAsExcel, exportAsJSON, generateFilename } from '@/lib/exportData';
+import { saveNote, getNoteTimestamp } from '@/lib/notesManager';
 
 interface DataTableProps {
   data: FinancialData[];
@@ -138,6 +139,8 @@ export default function DataTable({ data }: DataTableProps) {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedRows, setSelectedRows] = useState<Set<RowId>>(new Set());
   const [expandedRowId, setExpandedRowId] = useState<RowId | null>(null);
+  const [notes, setNotes] = useState<{ [key: string]: string }>({});
+  const [noteTimestamps, setNoteTimestamps] = useState<{ [key: string]: string | number | null }>({});
 
   const visibleColumns = useMemo(
     () => columns.filter((col) => col.visible),
@@ -628,6 +631,48 @@ export default function DataTable({ data }: DataTableProps) {
                                 <p className="text-sm font-semibold text-gray-900">
                                   {formatPercent(row.loanToDepositRatio)}
                                 </p>
+                              </div>
+                            </div>
+                          </div>
+                          <div>
+                            <h4 className="text-sm font-semibold text-gray-900 mb-4 pb-2 border-b border-gray-300">
+                              Notes
+                            </h4>
+                            <div className="space-y-3">
+                              <textarea
+                                value={notes[rowId] || ''}
+                                onChange={(e) => setNotes({...notes, [rowId]: e.target.value})}
+                                placeholder="Add your annotations here..."
+                                className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 min-h-24 resize-none"
+                              />
+                              <div className="flex gap-2 items-center justify-between">
+                                <div className="flex gap-2">
+                                  <button
+                                    onClick={() => {
+                                      saveNote(rowId, notes[rowId] || '');
+                                      const timestamp = getNoteTimestamp(rowId);
+                                      setNoteTimestamps({...noteTimestamps, [rowId]: timestamp || ''});
+                                    }}
+                                    className="px-3 py-1.5 bg-emerald-600 text-white text-sm font-medium rounded hover:bg-emerald-700 transition-colors"
+                                  >
+                                    Save Note
+                                  </button>
+                                  <button
+                                    onClick={() => {
+                                      setNotes({...notes, [rowId]: ''});
+                                      saveNote(rowId, '');
+                                      setNoteTimestamps({...noteTimestamps, [rowId]: ''});
+                                    }}
+                                    className="px-3 py-1.5 bg-red-600 text-white text-sm font-medium rounded hover:bg-red-700 transition-colors"
+                                  >
+                                    Clear
+                                  </button>
+                                </div>
+                                {noteTimestamps[rowId] && (
+                                  <p className="text-xs text-gray-500">
+                                    Last saved: {String(noteTimestamps[rowId])}
+                                  </p>
+                                )}
                               </div>
                             </div>
                           </div>
