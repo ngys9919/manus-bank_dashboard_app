@@ -1,4 +1,6 @@
-import { useState, useMemo } from 'react';
+'use client';
+
+import React, { useState, useMemo } from 'react';
 import { ChevronUp, ChevronDown, Download, Settings, Search, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -686,5 +688,3 @@ export default function DataTable({ data }: DataTableProps) {
     </div>
   );
 }
-
-import React from 'react';

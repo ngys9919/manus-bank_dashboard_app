@@ -1,0 +1,74 @@
+/**
+ * Notes Manager - Handles persistent storage and retrieval of user annotations
+ * Uses localStorage to persist notes across browser sessions
+ */
+
+const NOTES_STORAGE_KEY = 'bank_dashboard_notes';
+
+export interface RowNote {
+  period: string;
+  note: string;
+  timestamp: number;
+}
+
+/**
+ * Get all stored notes
+ */
+export const getAllNotes = (): Record<string, RowNote> => {
+  try {
+    const stored = localStorage.getItem(NOTES_STORAGE_KEY);
+    return stored ? JSON.parse(stored) : {};
+  } catch (error) {
+    console.error('Error retrieving notes:', error);
+    return {};
+  }
+};
+
+/**
+ * Get note for a specific period
+ */
+export const getNoteForPeriod = (period: string): string => {
+  const notes = getAllNotes();
+  return notes[period]?.note || '';
+};
+
+/**
+ * Save or update note for a period
+ */
+export const saveNote = (period: string, note: string): void => {
+  try {
+    const notes = getAllNotes();
+    notes[period] = {
+      period,
+      note,
+      timestamp: Date.now(),
+    };
+    localStorage.setItem(NOTES_STORAGE_KEY, JSON.stringify(notes));
+  } catch (error) {
+    console.error('Error saving note:', error);
+  }
+};
+
+/**
+ * Delete note for a period
+ */
+export const deleteNote = (period: string): void => {
+  try {
+    const notes = getAllNotes();
+    delete notes[period];
+    localStorage.setItem(NOTES_STORAGE_KEY, JSON.stringify(notes));
+  } catch (error) {
+    console.error('Error deleting note:', error);
+  }
+};
+
+/**
+ * Clear all notes
+ */
+export const clearAllNotes = (): void => {
+  try {
+    localStorage.removeItem(NOTES_STORAGE_KEY);
+  } catch (error) {
+    console.error('Error clearing notes:', error);
+  }
+};

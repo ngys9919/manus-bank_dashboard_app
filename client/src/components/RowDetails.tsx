@@ -1,6 +1,8 @@
-import { ChevronDown } from 'lucide-react';
+import { ChevronDown, Save, Trash2 } from 'lucide-react';
+import { useState, useEffect } from 'react';
 import type { FinancialData } from '@/lib/dataParser';
 import { formatCurrency, formatPercent } from '@/lib/dataParser';
+import { getNoteForPeriod, saveNote, deleteNote } from '@/lib/notesManager';
 
 interface RowDetailsProps {
   data: FinancialData;
@@ -9,6 +11,26 @@ interface RowDetailsProps {
 }
 
 export default function RowDetails({ data, isExpanded, onToggle }: RowDetailsProps) {
+  const [noteText, setNoteText] = useState('');
+  const [isSaving, setIsSaving] = useState(false);
+
+  useEffect(() => {
+    // Load note when component mounts or data changes
+    const savedNote = getNoteForPeriod(data.period);
+    setNoteText(savedNote);
+  }, [data.period]);
+
+  const handleSaveNote = () => {
+    setIsSaving(true);
+    saveNote(data.period, noteText);
+    setTimeout(() => setIsSaving(false), 500);
+  };
+
+  const handleDeleteNote = () => {
+    deleteNote(data.period);
+    setNoteText('');
+  };
+
   const detailSections = [
     {
       title: 'Income Statement',
@@ -102,10 +124,44 @@ export default function RowDetails({ data, isExpanded, onToggle }: RowDetailsPro
                 </div>
               ))}
 
-              <div className="pt-4 border-t border-gray-300">
-                <p className="text-xs text-gray-500">
-                  Period: <span className="font-semibold text-gray-700">{data.period}</span>
-                </p>
+              <div className="pt-6 border-t border-gray-300 space-y-4">
+                <div>
+                  <p className="text-xs text-gray-500">
+                    Period: <span className="font-semibold text-gray-700">{data.period}</span>
+                  </p>
+                </div>
+
+                <div className="space-y-2">
+                  <label className="block text-sm font-semibold text-gray-900">
+                    📝 Add Notes
+                  </label>
+                  <textarea
+                    value={noteText}
+                    onChange={(e) => setNoteText(e.target.value)}
+                    placeholder="Add your annotations, observations, or comments about this quarter..."
+                    className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent resize-none"
+                    rows={3}
+                  />
+                  <div className="flex gap-2 justify-end">
+                    {noteText && (
+                      <button
+                        onClick={handleDeleteNote}
+                        className="flex items-center gap-1 px-3 py-1.5 text-sm font-medium text-red-600 hover:bg-red-50 rounded-md transition-colors"
+                      >
+                        <Trash2 size={14} />
+                        Clear
+                      </button>
+                    )}
+                    <button
+                      onClick={handleSaveNote}
+                      disabled={isSaving}
+                      className="flex items-center gap-1 px-3 py-1.5 text-sm font-medium text-white bg-emerald-600 hover:bg-emerald-700 disabled:bg-gray-400 rounded-md transition-colors"
+                    >
+                      <Save size={14} />
+                      {isSaving ? 'Saving...' : 'Save Note'}
+                    </button>
+                  </div>
+                </div>
               </div>
             </div>
           </td>
