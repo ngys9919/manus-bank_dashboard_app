@@ -22,6 +22,7 @@ import ChartCard from '@/components/ChartCard';
 import DateRangeFilter from '@/components/DateRangeFilter';
 import ExportButton from '@/components/ExportButton';
 import DataTable from '@/components/DataTable';
+import NoteSearchPanel from '@/components/NoteSearchPanel';
 import { kpiTooltips } from '@/lib/kpiTooltips';
 
 const chartConfig: Record<string, Partial<ChartConfiguration>> = {
@@ -436,6 +437,11 @@ export default function Home() {
               <canvas ref={loansDepositsChartRef}></canvas>
             </div>
           </ChartCard>
+        </div>
+
+        {/* Note Search Section */}
+        <div className="mt-12 pt-8 border-t border-gray-200">
+          <NoteSearchPanel />
         </div>
 
         {/* Data Table Section */}
