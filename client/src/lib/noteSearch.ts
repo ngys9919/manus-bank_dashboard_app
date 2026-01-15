@@ -8,11 +8,17 @@ export interface NoteSearchResult {
 }
 
 /**
- * Search across all saved notes for a specific keyword
+ * Search across all saved notes for a specific keyword with optional date range filtering
  * @param keyword - The search term to find in notes
+ * @param startDate - Optional start date for filtering notes
+ * @param endDate - Optional end date for filtering notes
  * @returns Array of matching notes with their periods and match counts
  */
-export function searchNotes(keyword: string): NoteSearchResult[] {
+export function searchNotes(
+  keyword: string,
+  startDate?: Date,
+  endDate?: Date
+): NoteSearchResult[] {
   if (!keyword.trim()) {
     return [];
   }
@@ -28,6 +34,19 @@ export function searchNotes(keyword: string): NoteSearchResult[] {
       const matchCount = (noteText.match(new RegExp(searchTerm, 'g')) || []).length;
       
       if (matchCount > 0) {
+        // Check if note is within the date range (if specified)
+        if (startDate || endDate) {
+          const noteDate = new Date(noteData.timestamp);
+          
+          if (startDate && noteDate < startDate) {
+            continue;
+          }
+          
+          if (endDate && noteDate > endDate) {
+            continue;
+          }
+        }
+
         results.push({
           period,
           note: noteData.note,
