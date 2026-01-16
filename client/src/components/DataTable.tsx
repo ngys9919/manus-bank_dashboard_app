@@ -15,6 +15,7 @@ import { formatCurrency, formatPercent } from '@/lib/dataParser';
 import { exportAsCSV, exportAsExcel, exportAsJSON, generateFilename } from '@/lib/exportData';
 import { saveNote, getNoteTimestamp, getNoteForPeriod } from '@/lib/notesManager';
 import NoteVersionHistory from '@/components/NoteVersionHistory';
+import NoteExportButton from '@/components/NoteExportButton';
 
 interface DataTableProps {
   data: FinancialData[];
@@ -418,6 +419,7 @@ export default function DataTable({ data }: DataTableProps) {
               Export Selected
             </Button>
           )}
+          <NoteExportButton showLabel={true} />
         </div>
       </div>
 
@@ -666,6 +668,7 @@ export default function DataTable({ data }: DataTableProps) {
                                   >
                                     Clear
                                   </button>
+                                  <NoteExportButton period={rowId} variant="outline" size="sm" showLabel={true} />
                                 </div>
                                 {noteTimestamps[rowId] && (
                                   <p className="text-xs text-gray-500">
