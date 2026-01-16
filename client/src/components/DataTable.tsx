@@ -1,4 +1,7 @@
 import React, { useState, useMemo } from 'react';
+import NoteExportFilter from '@/components/NoteExportFilter';
+import { AuditTrailExportButton } from '@/components/AuditTrailExportButton';
+import { recordAuditEvent } from '@/lib/auditTrail';
 import { ChevronUp, ChevronDown, Download, Settings, Search, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -425,6 +428,7 @@ export default function DataTable({ data }: DataTableProps) {
             </Button>
           )}
           <NoteExportButton showLabel={true} />
+          <AuditTrailExportButton showLabel={true} />
         </div>
       </div>
 
@@ -659,15 +663,17 @@ export default function DataTable({ data }: DataTableProps) {
                                 <div className="flex gap-2">
                                   <button
                                     onClick={() => {
-                                      saveNote(rowId, notes[rowId] || '');
+                                      const previousNote = getNoteForPeriod(rowId);
+                                      const newNote = notes[rowId] || '';
+                                      saveNote(rowId, newNote);
                                       const timestamp = getNoteTimestamp(rowId);
                                       setNoteTimestamps({...noteTimestamps, [rowId]: timestamp || ''});
-                                      // Save tags to note
                                       const allNotesData = getAllNotes();
                                       if (allNotesData[rowId]) {
                                         allNotesData[rowId].tags = noteTags[rowId] || [];
                                         localStorage.setItem('bank_dashboard_notes', JSON.stringify(allNotesData));
                                       }
+                                      recordAuditEvent(rowId, previousNote ? 'update' : 'create', previousNote, newNote);
                                     }}
                                     className="px-3 py-1.5 bg-emerald-600 text-white text-sm font-medium rounded hover:bg-emerald-700 transition-colors"
                                   >
@@ -675,9 +681,11 @@ export default function DataTable({ data }: DataTableProps) {
                                   </button>
                                   <button
                                     onClick={() => {
+                                      const previousNote = getNoteForPeriod(rowId);
                                       setNotes({...notes, [rowId]: ''});
                                       saveNote(rowId, '');
                                       setNoteTimestamps({...noteTimestamps, [rowId]: ''});
+                                      recordAuditEvent(rowId, 'delete', previousNote, '');
                                     }}
                                     className="px-3 py-1.5 bg-red-600 text-white text-sm font-medium rounded hover:bg-red-700 transition-colors"
                                   >
