@@ -1,5 +1,3 @@
-'use client';
-
 import React, { useState, useMemo } from 'react';
 import { ChevronUp, ChevronDown, Download, Settings, Search, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -15,7 +13,8 @@ import {
 import type { FinancialData } from '@/lib/dataParser';
 import { formatCurrency, formatPercent } from '@/lib/dataParser';
 import { exportAsCSV, exportAsExcel, exportAsJSON, generateFilename } from '@/lib/exportData';
-import { saveNote, getNoteTimestamp } from '@/lib/notesManager';
+import { saveNote, getNoteTimestamp, getNoteForPeriod } from '@/lib/notesManager';
+import NoteVersionHistory from '@/components/NoteVersionHistory';
 
 interface DataTableProps {
   data: FinancialData[];
@@ -676,6 +675,10 @@ export default function DataTable({ data }: DataTableProps) {
                               </div>
                             </div>
                           </div>
+                          <NoteVersionHistory period={rowId} onRevert={() => {
+                            const note = getNoteForPeriod(rowId);
+                            setNotes({...notes, [rowId]: note});
+                          }} />
                         </div>
                       </td>
                     </tr>
