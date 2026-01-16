@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { getNoteVersionHistory, revertNoteToVersion } from '@/lib/notesManager';
 import { Button } from '@/components/ui/button';
-import { ChevronDown, ChevronUp, RotateCcw } from 'lucide-react';
+import { ChevronDown, ChevronUp, RotateCcw, GitCompare } from 'lucide-react';
+import NoteVersionSelector from '@/components/NoteVersionSelector';
+import type { NoteVersion } from '@/components/NoteComparisonView';
 
 interface NoteVersionHistoryProps {
   period: string;
@@ -10,6 +12,7 @@ interface NoteVersionHistoryProps {
 
 export default function NoteVersionHistory({ period, onRevert }: NoteVersionHistoryProps) {
   const [isExpanded, setIsExpanded] = useState(false);
+  const [showComparison, setShowComparison] = useState(false);
   const versions = getNoteVersionHistory(period);
 
   const handleRevert = (versionNumber: number) => {
@@ -19,6 +22,29 @@ export default function NoteVersionHistory({ period, onRevert }: NoteVersionHist
 
   if (versions.length === 0) {
     return null;
+  }
+
+  // Convert versions to NoteVersion format for comparison
+  const noteVersions: NoteVersion[] = versions.map((v) => ({
+    version: v.version,
+    content: v.content,
+    timestamp: v.timestamp,
+    formattedTime: new Date(v.timestamp).toLocaleString(),
+  }));
+
+  if (showComparison) {
+    return (
+      <div className="mt-4 border-t pt-4">
+        <button
+          onClick={() => setShowComparison(false)}
+          className="flex items-center gap-2 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors mb-3"
+        >
+          <ChevronUp size={16} />
+          Back to Version History
+        </button>
+        <NoteVersionSelector versions={noteVersions} onClose={() => setShowComparison(false)} />
+      </div>
+    );
   }
 
   return (
@@ -32,7 +58,17 @@ export default function NoteVersionHistory({ period, onRevert }: NoteVersionHist
       </button>
 
       {isExpanded && (
-        <div className="mt-3 space-y-2">
+        <div className="mt-3 space-y-3">
+          {versions.length > 1 && (
+            <Button
+              onClick={() => setShowComparison(true)}
+              variant="outline"
+              className="w-full gap-2 mb-2"
+            >
+              <GitCompare size={16} />
+              Compare Versions
+            </Button>
+          )}
           {versions.map((version, index) => (
             <div
               key={index}
