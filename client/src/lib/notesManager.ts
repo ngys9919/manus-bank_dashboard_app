@@ -17,6 +17,7 @@ export interface RowNote {
   note: string;
   timestamp: number;
   versions?: NoteVersion[];
+  tags?: string[];
 }
 
 /**

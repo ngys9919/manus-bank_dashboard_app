@@ -13,9 +13,11 @@ import {
 import type { FinancialData } from '@/lib/dataParser';
 import { formatCurrency, formatPercent } from '@/lib/dataParser';
 import { exportAsCSV, exportAsExcel, exportAsJSON, generateFilename } from '@/lib/exportData';
-import { saveNote, getNoteTimestamp, getNoteForPeriod } from '@/lib/notesManager';
+import { saveNote, getNoteTimestamp, getNoteForPeriod, getAllNotes } from '@/lib/notesManager';
 import NoteVersionHistory from '@/components/NoteVersionHistory';
 import NoteExportButton from '@/components/NoteExportButton';
+import { NoteTagSelector } from '@/components/NoteTagSelector';
+import { NoteTagFilter } from '@/components/NoteTagFilter';
 
 interface DataTableProps {
   data: FinancialData[];
@@ -141,6 +143,9 @@ export default function DataTable({ data }: DataTableProps) {
   const [expandedRowId, setExpandedRowId] = useState<RowId | null>(null);
   const [notes, setNotes] = useState<{ [key: string]: string }>({});
   const [noteTimestamps, setNoteTimestamps] = useState<{ [key: string]: string | number | null }>({});
+  const [noteTags, setNoteTags] = useState<{ [key: string]: string[] }>({});
+  const [selectedFilterTags, setSelectedFilterTags] = useState<string[]>([]);
+  const [filterMode, setFilterMode] = useState<'any' | 'all'>('any');
 
   const visibleColumns = useMemo(
     () => columns.filter((col) => col.visible),
@@ -646,6 +651,10 @@ export default function DataTable({ data }: DataTableProps) {
                                 placeholder="Add your annotations here..."
                                 className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 min-h-24 resize-none"
                               />
+                              <NoteTagSelector
+                                tags={noteTags[rowId] || []}
+                                onTagsChange={(tags) => setNoteTags({...noteTags, [rowId]: tags})}
+                              />
                               <div className="flex gap-2 items-center justify-between">
                                 <div className="flex gap-2">
                                   <button
@@ -653,6 +662,12 @@ export default function DataTable({ data }: DataTableProps) {
                                       saveNote(rowId, notes[rowId] || '');
                                       const timestamp = getNoteTimestamp(rowId);
                                       setNoteTimestamps({...noteTimestamps, [rowId]: timestamp || ''});
+                                      // Save tags to note
+                                      const allNotesData = getAllNotes();
+                                      if (allNotesData[rowId]) {
+                                        allNotesData[rowId].tags = noteTags[rowId] || [];
+                                        localStorage.setItem('bank_dashboard_notes', JSON.stringify(allNotesData));
+                                      }
                                     }}
                                     className="px-3 py-1.5 bg-emerald-600 text-white text-sm font-medium rounded hover:bg-emerald-700 transition-colors"
                                   >
@@ -677,6 +692,17 @@ export default function DataTable({ data }: DataTableProps) {
                                 )}
                               </div>
                             </div>
+                          </div>
+                          <div>
+                            <h4 className="text-sm font-semibold text-gray-900 mb-4 pb-2 border-b border-gray-300">
+                              Filter Notes by Tags
+                            </h4>
+                            <NoteTagFilter
+                              selectedTags={selectedFilterTags}
+                              onTagsChange={setSelectedFilterTags}
+                              filterMode={filterMode}
+                              onFilterModeChange={setFilterMode}
+                            />
                           </div>
                           <NoteVersionHistory period={rowId} onRevert={() => {
                             const note = getNoteForPeriod(rowId);
